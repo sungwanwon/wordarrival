@@ -34,6 +34,29 @@ async function openQuestion() {
     const invalid = "이 문제 링크를 확인할 수 없어요. 보낸 사람에게 링크 전체를 다시 받아주세요.";
     if (!match) return showError(invalid);
     const [, key, mode, suffix] = match;
+    // Resolve a shared question from a released app to its revised bilingual content.
+    if (suffix.slice(1).split(".").length === 4) {
+        try {
+            const revisions = await catalog("updated-" + key[0] + ".json");
+            if (current !== revision) return;
+            const entry = revisions[key];
+            if (entry) {
+                const hashes = suffix.slice(1).split(".");
+                const expected = mode === "m" ? entry[2][0] : entry[3];
+                const correct = hashes.indexOf(expected);
+                if (correct !== -1 && new Set(hashes).size === 4) {
+                    const order = hashes.map((hash, index) => index === correct ? 0 :
+                        (mode === "m" ? entry[2].indexOf(hash) : -1));
+                    const remaining = [1, 2, 3].filter(index => !order.includes(index));
+                    const slots = order.map(index => index < 0 ? remaining.shift() : index).join("");
+                    location.replace("./review.html#" + (mode === "m" ? "2." + entry[0] : "1." + entry[1]) + "." + slots);
+                    return;
+                }
+            }
+        } catch {
+            // Older catalogs remain usable when an update catalog is unavailable.
+        }
+    }
     let shard, labels;
     try {
         [shard, labels] = await Promise.all([catalog("q-" + key[0] + ".json"), catalog("choices.json")]);

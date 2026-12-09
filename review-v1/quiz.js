@@ -5,7 +5,7 @@ let revision = 0;
 
 async function catalog(name) {
     if (!files.has(name)) {
-        files.set(name, fetch("./review-v1/" + name).then(response => {
+        files.set(name, fetch("./review-v1/" + name + "?v=c8f9d68076").then(response => {
             if (!response.ok) throw new Error("catalog");
             return response.json();
         }).catch(error => {
